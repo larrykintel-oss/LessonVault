@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LessonVault</title>
+    <link rel="icon" type="image/jpeg" href="vault.jpg">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css?v=11">
+</head>
+<body>
+<!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Passcode Entry Page -->
+    <div id="passcode-page" class="passcode-container">
+        <div class="passcode-card">
+            <img src="vault.jpg" alt="LessonVault" class="logo" style="margin-bottom: 20px;">
+            <h1>Welcome to LessonVault</h1>
+            <p>Enter the passcode, please.</p>
+           <div class="input-group" style="position: relative;">
+    <input type="password" id="passcode-input" placeholder="Enter passcode" style="padding-right: 45px;">
+    <button type="button" class="toggle-password" onclick="togglePasswordVisibility()" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: rgba(255, 255, 255, 0.7); cursor: pointer; font-size: 18px; padding: 5px; transition: color 0.3s;">
+        <i class="fas fa-eye" id="toggle-icon"></i>
+    </button>
+</div>
+            <button class="btn" onclick="checkPasscode()">Enter</button>
+            <div id="passcode-error" class="error-message hidden"></div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="admin-dashboard" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <h1 class="header-title">Admin Dashboard</h1>
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <div style="position: relative;">
+                        <input type="text" class="search-bar" id="admin-search" placeholder="Search folders & lessons..." onkeyup="globalSearch(this.value, 'admin')" onfocus="this.select()">
+                        <div id="admin-search-results" class="search-results-dropdown"></div>
+                    </div>
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                       <div class="user-dropdown-menu" id="user-menu">
+                        <div class="dropdown-item" onclick="openBackupModal()">
+                            <i class="fas fa-download"></i>
+                            <span>Backup Data</span>
+                        </div>
+                        <div class="dropdown-item" onclick="openVisitsModal()">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Visits</span>
+                        </div>
+                        <div class="dropdown-item" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Logout</span>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+           <h2 style="margin-bottom: 20px;">Modules</h2>
+            <div id="admin-modules" class="module-grid"></div>
+        </div>
+    </div>
+
+    <!-- User Dashboard -->
+    <div id="user-dashboard" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <h1 class="header-title">LessonVault</h1>
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <div style="position: relative;">
+                        <input type="text" class="search-bar" id="user-search" placeholder="Search folders & lessons..." onkeyup="globalSearch(this.value, 'user')" onfocus="this.select()">
+                        <div id="user-search-results" class="search-results-dropdown"></div>
+                    </div>
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="user-menu">
+                            <div class="dropdown-item" onclick="logout()">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <h2 style="margin-bottom: 20px;">Modules</h2>
+            <div id="user-modules" class="module-grid"></div>
+        </div>
+    </div>
+
+    <!-- Module Detail (Admin) -->
+    <div id="module-detail-admin" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <input type="text" class="search-bar" id="lesson-search-admin" placeholder="Search lessons..." onkeyup="searchLessons()">
+
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="user-menu">
+                            <div class="dropdown-item" onclick="logout()">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <!-- FOLDERS SECTION -->
+            <div class="top-actions">
+                <h2 id="module-title-admin"></h2>
+                <button class="btn-announcements" onclick="openAddFolderModal()" style="margin-left: 0;">
+                    <i class="fas fa-folder-plus"></i>
+                    <span>Add Folder</span>
+                </button>
+            </div>
+            <div id="admin-folders" class="lesson-list"></div>
+        </div>
+    </div>
+    
+    <!-- Module Detail (User) -->
+    <div id="module-detail-user" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <input type="text" class="search-bar" id="lesson-search-user" placeholder="Search lessons..." onkeyup="searchLessonsUser()">
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="user-menu">
+                            <div class="dropdown-item" onclick="logout()">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <!-- LESSONS SECTION -->
+            <h2 id="module-title-user" style="margin-bottom: 20px;"></h2>
+            <div id="user-lessons" class="lesson-list"></div>
+        </div>
+    </div>
+
+    <!-- Folder Detail (Admin) -->
+    <div id="folder-detail-admin" class="hidden" style="background: #f8f9fa; min-height: 100vh;">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <input type="text" class="search-bar" id="folder-lesson-search-admin" placeholder="Search lessons..." onkeyup="searchFolderLessons()">
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell bell-icon"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="user-menu">
+                            <div class="dropdown-item" onclick="logout()">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <!-- LESSONS SECTION -->
+            <div class="top-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 id="folder-title-admin" style="color: #2c3e50; margin: 0;"></h2>
+                <button class="btn-announcements" onclick="openAddLessonModal()" style="margin-left: 0;">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Add Lesson</span>
+                </button>
+            </div>
+            <div id="admin-folder-lessons" class="lesson-list"></div>
+        </div>
+    </div>
+
+    <!-- Folder Detail (User) -->
+    <div id="folder-detail-user" class="hidden" style="background: #f8f9fa; min-height: 100vh;">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <input type="text" class="search-bar" id="folder-lesson-search-user" placeholder="Search lessons..." onkeyup="searchFolderLessonsUser()">
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell bell-icon"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="user-menu">
+                            <div class="dropdown-item" onclick="logout()">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <!-- LESSONS SECTION -->
+            <h2 id="folder-title-user" style="margin-bottom: 20px; color: #2c3e50;"></h2>
+            <div id="user-folder-lessons" class="lesson-list"></div>
+        </div>
+    </div>
+
+    <!-- Lesson Content (Admin) -->
+    <div id="lesson-content-admin" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="user-menu">
+                            <div class="dropdown-item" onclick="logout()">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div class="content-section">
+                <h3>Lesson Information</h3>
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="lesson-title-edit" onchange="updateLessonInfo()">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="lesson-notes-edit" onchange="updateLessonInfo()"></textarea>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin: 0;">Documents</h3>
+                    <input type="file" id="document-upload" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt" style="display: none;" onchange="uploadFile('document')">
+                    <button class="btn btn-small" onclick="document.getElementById('document-upload').click()">+ Upload Document</button>
+                </div>
+                <div id="document-list" class="content-list"></div>
+            </div>
+
+            <div class="content-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin: 0;">Images</h3>
+                    <input type="file" id="image-upload" accept="image/*" style="display: none;" onchange="uploadFile('image')">
+                    <button class="btn btn-small" onclick="document.getElementById('image-upload').click()">+ Upload Image</button>
+                </div>
+                <div id="image-list" class="image-grid"></div>
+            </div>
+
+            <div class="content-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin: 0;">Videos</h3>
+                    <input type="file" id="video-upload" accept="video/*" style="display: none;" onchange="uploadFile('video')">
+                    <button class="btn btn-small" onclick="document.getElementById('video-upload').click()">+ Upload Video</button>
+                </div>
+                <div id="video-list" class="content-list"></div>
+            </div>
+
+            <div class="content-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin: 0;">Links</h3>
+                    <button class="btn btn-small" onclick="openAddLinkModal()">+ Add Link</button>
+                </div>
+                <div id="link-list" class="content-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lesson Content (User) -->
+    <div id="lesson-content-user" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo">
+                <button class="btn-announcements" onclick="openAnnouncementsPage()">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>Announcements</span>
+                </button>
+                <div class="header-right">
+                    <button class="btn-icon" onclick="openNotificationModal()" title="Notifications">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <div class="user-menu-container">
+                        <button class="btn-icon menu-dots-header" onclick="toggleUserMenu(event)" title="Menu">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="user-menu">
+                            <div class="dropdown-item" onclick="logout()">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div class="content-section">
+                <h3>Lesson Information</h3>
+                <h2 id="lesson-title-view" style="margin-bottom: 10px;"></h2>
+                <p id="lesson-notes-view" style="color: #666;"></p>
+            </div>
+
+            <div class="content-section">
+                <h3>Documents</h3>
+                <div id="document-list-user" class="content-list"></div>
+            </div>
+
+            <div class="content-section">
+                <h3>Images</h3>
+                <div id="image-list-user" class="image-grid"></div>
+            </div>
+
+            <div class="content-section">
+                <h3>Videos</h3>
+                <div id="video-list-user" class="content-list"></div>
+            </div>
+
+            <div class="content-section">
+                <h3>Links</h3>
+                <div id="link-list-user" class="content-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Module Modal -->
+    <div id="add-module-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Module</h2>
+                <button class="close-modal" onclick="closeModal('add-module-modal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Module Name</label>
+                <input type="text" id="new-module-name">
+            </div>
+            <div class="form-group">
+                <label>Description (optional)</label>
+                <textarea id="new-module-description"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('add-module-modal')">Cancel</button>
+                <button class="btn" onclick="addModule()">Add Module</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Folder Modal -->
+    <div id="add-folder-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Folder</h2>
+                <button class="close-modal" onclick="closeModal('add-folder-modal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Folder Name</label>
+                <input type="text" id="new-folder-name" placeholder="e.g., Unit 1">
+            </div>
+            <div class="form-group">
+                <label>Description (optional)</label>
+                <textarea id="new-folder-description" placeholder="Folder description..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('add-folder-modal')">Cancel</button>
+                <button class="btn" onclick="addFolder()">Add Folder</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Lesson Modal -->
+    <div id="add-lesson-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Lesson</h2>
+                <button class="close-modal" onclick="closeModal('add-lesson-modal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Lesson Title</label>
+                <input type="text" id="new-lesson-title">
+            </div>
+            <div class="form-group">
+                <label>Notes (optional)</label>
+                <textarea id="new-lesson-notes"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('add-lesson-modal')">Cancel</button>
+                <button class="btn" onclick="addLesson()">Add Lesson</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Link Modal -->
+    <div id="add-link-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Link</h2>
+                <button class="close-modal" onclick="closeModal('add-link-modal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Link Title</label>
+                <input type="text" id="new-link-title" placeholder="e.g., YouTube Tutorial">
+            </div>
+            <div class="form-group">
+                <label>URL</label>
+                <input type="text" id="new-link-url" placeholder="https://example.com">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('add-link-modal')">Cancel</button>
+                <button class="btn" onclick="addLink()">Add Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Announcement Modal -->
+    <div id="add-announcement-modal" class="modal">
+        <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-body" style="padding: 24px;">
+                <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 20px 0; color: #2c3e50;"><i class="fas fa-bullhorn"></i> New Announcement</h2>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-book"></i> Module</label>
+                    <select id="new-announcement-module" class="form-control" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; color: #2c3e50; background: white;">
+                        <option value="">Select a module...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-tag"></i> Category</label>
+                    <select id="new-announcement-category" class="form-control" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; color: #2c3e50; background: white;">
+                        <option value="info">Info - General information</option>
+                        <option value="urgent">Urgent - Immediate attention required</option>
+                        <option value="reminder">Reminder - Don't forget</option>
+                        <option value="event">Event - Upcoming event</option>
+                        <option value="assignment">Assignment - Homework/Task</option>
+                        <option value="success">Success - Good news</option>
+                        <option value="warning">Warning - Important notice</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-heading"></i> Title</label>
+                    <input type="text" id="new-announcement-title" placeholder="e.g., Important Notice" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-align-left"></i> Content</label>
+                    <textarea id="new-announcement-content" placeholder="Enter announcement details..." style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; min-height: 80px; resize: vertical; font-family: inherit;"></textarea>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-clock"></i> Due Date (optional)</label>
+                    <input type="text" id="new-announcement-due" placeholder="DD/MM/YY HH:MM (e.g., 25/12/24 14:30)" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                </div>
+                
+                <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+                    <button class="btn-secondary" onclick="closeModal('add-announcement-modal')" style="flex: 1 1 auto; min-width: 100px;">Cancel</button>
+                    <button class="btn" onclick="addAnnouncement()" style="flex: 1 1 auto; min-width: 120px;">Add Announcement</button>
+                </div>
+                
+                <button class="close-modal" onclick="closeModal('add-announcement-modal')" style="position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 28px; color: #6c757d; cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Announcements Page -->
+    <div id="announcements-page" class="hidden">
+        <div class="header">
+            <div class="header-content">
+                <img src="vault.jpg" alt="LessonVault" class="logo" onclick="backToDashboardFromAnnouncements()" style="cursor: pointer;">
+                <h1 class="header-title"><i class="fas fa-bullhorn"></i> Announcements</h1>
+                <div class="header-right">
+                    <button class="btn-announcements" id="add-announcement-btn" onclick="selectModuleForAnnouncement()" style="display: none;">
+                        <i class="fas fa-plus"></i>
+                        <span>Add Announcement</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div id="global-announcements-list"></div>
+        </div>
+    </div>
+
+    <!-- Notification Subscription Modal -->
+    <div id="notification-modal" class="modal">
+        <div class="modal-content" style="max-width: 420px;">
+            <div class="modal-body" style="text-align: center; padding: 24px;">
+                <h3 style="margin-bottom: 12px; color: #2c3e50; font-size: 20px; font-weight: 600;"><i class="fas fa-bell"></i> Get Notifications</h3>
+                <p style="color: #6c757d; margin-bottom: 20px; line-height: 1.5; font-size: 14px;">
+                    Subscribe to our Telegram bot for instant updates
+                </p>
+                
+                <div style="background: #f8f9fa; border-radius: 10px; padding: 16px; margin-bottom: 20px; text-align: left; border: 2px solid #e9ecef;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <i class="fas fa-check-circle" style="color: #10b981; font-size: 16px;"></i>
+                        <span style="color: #2c3e50; font-size: 13px; font-weight: 500;">New announcements</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <i class="fas fa-check-circle" style="color: #10b981; font-size: 16px;"></i>
+                        <span style="color: #2c3e50; font-size: 13px; font-weight: 500;">New lessons added</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <i class="fas fa-check-circle" style="color: #10b981; font-size: 16px;"></i>
+                        <span style="color: #2c3e50; font-size: 13px; font-weight: 500;">Documents & materials</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-check-circle" style="color: #10b981; font-size: 16px;"></i>
+                        <span style="color: #2c3e50; font-size: 13px; font-weight: 500;">Important deadlines</span>
+                    </div>
+                </div>
+                
+                <a href="https://t.me/L2_Lessons_Notifications_Bot" target="_blank" class="btn btn-telegram" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; background: linear-gradient(135deg, #0088cc 0%, #006699 100%); color: white; border: none; box-shadow: 0 4px 12px rgba(0, 136, 204, 0.3); width: 100%;">
+                    <i class="fab fa-telegram" style="font-size: 18px;"></i>
+                    <span>Subscribe to Bot</span>
+                </a>
+                
+                <button class="close-modal" onclick="closeModal('notification-modal')" style="position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 28px; color: #6c757d; cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backup/Export Modal -->
+    <div id="backup-modal" class="modal">
+        <div class="modal-content" style="max-width: 500px; padding: 30px;">
+            <div class="modal-header">
+                <h2 style="font-size: 20px;"><i class="fas fa-database"></i> Backup & Restore</h2>
+                <button class="close-modal" onclick="closeModal('backup-modal')">&times;</button>
+            </div>
+            <div style="padding: 20px 0;">
+                <h3 style="font-size: 16px; font-weight: 600; color: #2c3e50; margin-bottom: 16px;">
+                    Export Backup
+                </h3>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px;">
+                    <button class="btn" onclick="exportCompleteBackupWithFiles()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                        <i class="fas fa-file-archive"></i>
+                        <span>Complete Backup (ZIP)</span>
+                    </button>
+                    
+                    <button class="btn btn-secondary" onclick="exportDataAsJSON()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                        <i class="fas fa-file-code"></i>
+                        <span>Quick Backup (JSON)</span>
+                    </button>
+                </div>
+                
+                <h3 style="font-size: 16px; font-weight: 600; color: #2c3e50; margin-bottom: 16px;">
+                    Import Backup
+                </h3>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px;">
+                    <input type="file" id="complete-backup-file-input" accept=".zip" style="display: none;" onchange="handleCompleteBackupRestore(event)">
+                    <button class="btn" onclick="document.getElementById('complete-backup-file-input').click()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                        <i class="fas fa-file-upload"></i>
+                        <span>Restore Complete Backup (ZIP)</span>
+                    </button>
+                    
+                    <input type="file" id="backup-file-input-merge" accept=".json" style="display: none;" onchange="handleBackupFileSelect(event, 'merge')">
+                    <button class="btn btn-secondary" onclick="document.getElementById('backup-file-input-merge').click()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                        <i class="fas fa-file-import"></i>
+                        <span>Restore Quick Backup (JSON)</span>
+                    </button>
+                </div>
+                
+                <h3 style="font-size: 16px; font-weight: 600; color: #2c3e50; margin-bottom: 16px; border-top: 2px solid #e9ecef; padding-top: 24px;">
+                    Database Cleanup
+                </h3>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <button class="btn btn-danger" onclick="cleanupDuplicateModules()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #E63946 0%, #D62828 100%);">
+                        <i class="fas fa-broom"></i>
+                        <span>Remove Duplicate Modules</span>
+                    </button>
+                    <p style="font-size: 12px; color: #6c757d; margin: 0; padding: 0 10px; line-height: 1.4;">
+                        <i class="fas fa-info-circle"></i> Safely removes duplicate modules while preserving all your content
+                    </p>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+
+    <!-- Visit Stats Modal -->
+    <div id="visits-modal" class="modal">
+        <div class="modal-content" style="max-width: 420px; padding: 24px;">
+            <div class="modal-header">
+                <h2 style="font-size: 20px;"><i class="fas fa-chart-bar"></i> Visit Statistics</h2>
+                <button class="close-modal" onclick="closeModal('visits-modal')">&times;</button>
+            </div>
+            <div style="padding: 15px 0;">
+                <div style="text-align: center; margin-bottom: 25px;">
+                    <div style="background: linear-gradient(135deg, #E63946 0%, #D62828 100%); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px;">
+                        <i class="fas fa-users" style="font-size: 28px; color: white;"></i>
+                    </div>
+                    <h3 style="margin-bottom: 8px; color: #2c3e50; font-size: 16px;">Total Logins</h3>
+                    <p id="total-visits" style="font-size: 36px; font-weight: 700; color: #E63946; margin: 0;">0</p>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div style="background: #f8f9fa; border-radius: 10px; padding: 15px; text-align: center; border: 2px solid #e9ecef;">
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">
+                            <i class="fas fa-user-shield" style="font-size: 20px; color: #457B9D;"></i>
+                            <h4 style="margin: 0; color: #2c3e50; font-size: 14px;">Admin</h4>
+                        </div>
+                        <p id="admin-visits" style="font-size: 24px; font-weight: 700; color: #457B9D; margin: 0;">0</p>
+                        <p style="color: #6c757d; font-size: 12px; margin-top: 4px;">logins</p>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; border-radius: 10px; padding: 15px; text-align: center; border: 2px solid #e9ecef;">
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">
+                            <i class="fas fa-user" style="font-size: 20px; color: #10b981;"></i>
+                            <h4 style="margin: 0; color: #2c3e50; font-size: 14px;">Users</h4>
+                        </div>
+                        <p id="user-visits" style="font-size: 24px; font-weight: 700; color: #10b981; margin: 0;">0</p>
+                        <p style="color: #6c757d; font-size: 12px; margin-top: 4px;">logins</p>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; padding: 12px; background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-radius: 8px; border-left: 3px solid #2196f3;">
+                    <p style="margin: 0; color: #1565c0; font-size: 12px; line-height: 1.5;">
+                        <i class="fas fa-info-circle"></i> <strong>Note:</strong> Statistics track actual login events only.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('visits-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Developer Contact Modal -->
+    <div id="developer-modal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2 style="font-size: 22px; font-weight: 600;">Developer Contact</h2>
+                <button class="close-modal" onclick="closeModal('developer-modal')">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 30px 20px;">
+                <div style="margin: 0 auto 24px; width: 100px; height: 100px; border-radius: 50%; overflow: hidden; border: 4px solid #e0e0e0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+                    <img src="vault.jpg" alt="LessonVault" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <h3 style="margin-bottom: 8px; color: #2c3e50; font-size: 24px; font-weight: 700;">LessonVault</h3>
+                <p style="color: #6c757d; margin-bottom: 32px; font-size: 15px;">Developed by Abdou</p>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; max-width: 400px; margin: 0 auto;">
+                    <a href="mailto:contact@abdouu.site" style="display: flex; align-items: center; gap: 12px; padding: 16px; background: white; border: 2px solid #e0e0e0; border-radius: 10px; text-decoration: none; color: #2c3e50; transition: all 0.3s; font-weight: 500;">
+                        <i class="fas fa-envelope" style="font-size: 20px; color: #2c3e50;"></i>
+                        <span style="flex: 1; text-align: left;">contact@abdouu.site</span>
+                    </a>
+                    
+                    <a href="https://t.me/Uknowmeabdou" target="_blank" style="display: flex; align-items: center; gap: 12px; padding: 16px; background: white; border: 2px solid #e0e0e0; border-radius: 10px; text-decoration: none; color: #2c3e50; transition: all 0.3s; font-weight: 500;">
+                        <i class="fab fa-telegram" style="font-size: 20px; color: #2c3e50;"></i>
+                        <span style="flex: 1; text-align: left;">@Uknowmeabdou</span>
+                    </a>
+                    
+                    <a href="https://www.facebook.com/uknowmeabdou" target="_blank" style="display: flex; align-items: center; gap: 12px; padding: 16px; background: white; border: 2px solid #e0e0e0; border-radius: 10px; text-decoration: none; color: #2c3e50; transition: all 0.3s; font-weight: 500;">
+                        <i class="fab fa-facebook" style="font-size: 20px; color: #2c3e50;"></i>
+                        <span style="flex: 1; text-align: left;">Abdou ッ </span>
+                    </a>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('developer-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fixed Help Button -->
+    <div style="position: fixed; bottom: 85px; right: 20px; z-index: 999;">
+        <button onclick="openHelpModal()" title="How to Use" style="width: 50px; height: 50px; border-radius: 50%; border: 2px solid #0088cc; background: white; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: #0088cc;">
+            ?
+        </button>
+    </div>
+
+    <!-- Fixed Developer Contact Button with vault.jpg -->
+    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 999;">
+        <button onclick="openDeveloperModal()" title="Developer Contact" style="width: 50px; height: 50px; border-radius: 50%; border: 2px solid #E63946; background: white; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); padding: 5px; transition: all 0.3s ease; overflow: hidden;">
+            <img src="vault.jpg" alt="Developer" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+        </button>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal">
+        <div class="modal-content" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+            <div class="modal-header">
+                <h2 style="font-size: 22px; font-weight: 600;"><i class="fas fa-question-circle"></i> How to Use</h2>
+                <button class="close-modal" onclick="closeModal('help-modal')">&times;</button>
+            </div>
+            <div class="modal-body" id="help-modal-content" style="padding: 20px;">
+                <!-- Content will be dynamically inserted here -->
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('help-modal')">Got it!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="custom-confirm-modal" class="modal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2 id="confirm-title">Confirm Action</h2>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message" style="font-size: 15px; line-height: 1.6; color: #333;"></p>
+            </div>
+            <div class="modal-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button class="btn-secondary" onclick="customConfirmCancel()">Cancel</button>
+                <button class="btn" onclick="customConfirmOk()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Modal -->
+    <div id="custom-alert-modal" class="modal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2 id="alert-title">Notice</h2>
+            </div>
+            <div class="modal-body">
+                <p id="alert-message" style="font-size: 15px; line-height: 1.6; color: #333;"></p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="customAlertOk()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Folder Modal -->
+    <div id="edit-folder-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Folder</h2>
+                <button class="close-modal" onclick="closeModal('edit-folder-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-folder-id">
+                <div class="form-group">
+                    <label for="edit-folder-name">Folder Name</label>
+                    <input type="text" id="edit-folder-name" class="form-control" placeholder="Enter folder name" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-folder-description">Description</label>
+                    <textarea id="edit-folder-description" class="form-control" rows="3" placeholder="Enter folder description"></textarea>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal('edit-folder-modal')">Cancel</button>
+                <button class="btn" onclick="saveEditFolder()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Lesson Modal -->
+    <div id="edit-lesson-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Lesson</h2>
+                <button class="close-modal" onclick="closeModal('edit-lesson-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-lesson-id">
+                <div class="form-group">
+                    <label for="edit-lesson-title">Lesson Title</label>
+                    <input type="text" id="edit-lesson-title" class="form-control" placeholder="Enter lesson title" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-lesson-notes">Notes</label>
+                    <textarea id="edit-lesson-notes" class="form-control" rows="4" placeholder="Enter lesson notes"></textarea>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal('edit-lesson-modal')">Cancel</button>
+                <button class="btn" onclick="saveEditLesson()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Announcement Modal -->
+    <div id="edit-announcement-modal" class="modal">
+        <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-body" style="padding: 24px;">
+                <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 20px 0; color: #2c3e50;"><i class="fas fa-edit"></i> Edit Announcement</h2>
+                
+                <input type="hidden" id="edit-announcement-id">
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-book"></i> Module</label>
+                    <select id="edit-announcement-module" class="form-control" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; color: #2c3e50; background: white;">
+                        <option value="">Select a module...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-tag"></i> Category</label>
+                    <select id="edit-announcement-category" class="form-control" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; color: #2c3e50; background: white;">
+                        <option value="info">Info - General information</option>
+                        <option value="urgent">Urgent - Immediate attention required</option>
+                        <option value="reminder">Reminder - Don't forget</option>
+                        <option value="event">Event - Upcoming event</option>
+                        <option value="assignment">Assignment - Homework/Task</option>
+                        <option value="success">Success - Good news</option>
+                        <option value="warning">Warning - Important notice</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-heading"></i> Title</label>
+                    <input type="text" id="edit-announcement-title" placeholder="e.g., Important Notice" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-align-left"></i> Content</label>
+                    <textarea id="edit-announcement-content" placeholder="Enter announcement details..." style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; min-height: 80px; resize: vertical; font-family: inherit;"></textarea>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #2c3e50; font-size: 13px;"><i class="fas fa-clock"></i> Due Date (optional)</label>
+                    <input type="text" id="edit-announcement-due" placeholder="DD/MM/YY HH:MM (e.g., 25/12/24 14:30)" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                </div>
+                
+                <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+                    <button class="btn-secondary" onclick="closeModal('edit-announcement-modal')" style="flex: 1 1 auto; min-width: 100px;">Cancel</button>
+                    <button class="btn" onclick="saveEditAnnouncement()" style="flex: 1 1 auto; min-width: 120px;">Save Changes</button>
+                </div>
+                
+                <button class="close-modal" onclick="closeModal('edit-announcement-modal')" style="position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 28px; color: #6c757d; cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=34"></script>
+</body>
+</html>
